@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Shadow Ninja: Bombastic's Revenge</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090d1b;color:#fff;font-family:system-ui,Arial;display:flex;justify-content:center;min-height:100vh}
+main{width:min(100%,900px);padding:14px}
+h1{margin:4px 0;color:#ff4356;text-shadow:0 0 16px #e22;font-size:clamp(22px,5vw,36px)}
+.sub{color:#cbd5e1;margin-bottom:10px}.hud{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;background:#151c32;border:1px solid #39425f;border-radius:12px;padding:10px;margin-bottom:10px}
+canvas{display:block;width:100%;height:auto;background:#101a34;border:2px solid #8c304a;border-radius:14px;touch-action:none}
+.controls{display:flex;justify-content:space-between;gap:10px;margin-top:10px}.pad{display:flex;gap:8px}
+button{background:#202b49;color:white;border:1px solid #64749d;border-radius:12px;padding:13px 17px;font-weight:800;font-size:16px;touch-action:manipulation}
+button:active{background:#a51e38}.help{color:#cbd5e1;font-size:13px;margin-top:9px;line-height:1.5}
+#overlay{position:fixed;inset:0;background:#050817dd;display:flex;align-items:center;justify-content:center;padding:20px}
+.panel{max-width:420px;background:#151c32;border:1px solid #ff4356;border-radius:18px;padding:24px;text-align:center;box-shadow:0 0 35px #a21d3d}
+.panel button{background:#b51e38;border:0;margin-top:10px}
+</style>
+</head>
+<body><main>
+<h1>SHADOW NINJA</h1><div class="sub">BOMBASTIC'S REVENGE · Defeat 5 waves and face the Demon Lord</div>
+<div class="hud"><span>🥷 Bombastic</span><span id="wave">Wave 1 / 5</span><span id="hp">❤️ 100</span><span id="score">⭐ 0</span></div>
+<canvas id="game" width="840" height="480"></canvas>
+<div class="controls"><div class="pad"><button id="left">◀</button><button id="right">▶</button></div><div class="pad"><button id="jump">JUMP</button><button id="attack">⚔ ATTACK</button></div></div>
+<div class="help">Keyboard: ← → move · ↑ jump · Space attack. On phones, use the buttons. Clear each wave to unlock the next. Wave 5 brings the Final Boss!</div>
+</main>
+<div id="overlay"><div class="panel"><h1>SHADOW NINJA</h1><h2>Bombastic's Revenge</h2><p>Five enemy waves stand between you and the Demon Lord.</p><p>Move, jump, and time your attacks!</p><button id="start">START GAME</button></div></div>
+<script>
+const c=document.getElementById('game'),ctx=c.getContext('2d');
+const $=id=>document.getElementById(id);
+let player={x:110,y:350,w:34,h:66,vx:0,vy:0,hp:100,face:1,atk:0,inv:0};
+let enemies=[],wave=1,score=0,game=false,frame=0,boss=false,keys={};
+const ground=416;
+function spawn(){enemies=[];boss=wave===5;let n=boss?1:wave+2;for(let i=0;i<n;i++)enemies.push({x:boss?650:500+i*75,y:boss?300:350,w:boss?78:38,h:boss?116:66,hp:boss?18:2,max:boss?18:2,spd:boss?0.65:0.55+wave*.12,boss,hit:0});}
+function hud(){$('wave').textContent=boss?'FINAL BOSS':`Wave ${wave} / 5`;$('hp').textContent='❤️ '+player.hp;$('score').textContent='⭐ '+score;}
+function start(){player={x:110,y:350,w:34,h:66,vx:0,vy:0,hp:100,face:1,atk:0,inv:0};wave=1;score=0;frame=0;spawn();game=true;$('overlay').style.display='none';hud();requestAnimationFrame(loop);}
+function next(){if(wave>=5){game=false;show('VICTORY!','Bombastic defeated the Demon Lord and saved the Lost Kingdom. Final score: '+score);return;}wave++;spawn();hud();}
+function show(title,msg){$('overlay').style.display='flex';$('overlay').innerHTML=`<div class="panel"><h1>${title}</h1><p>${msg}</p><button id="again">PLAY AGAIN</button></div>`;$('again').onclick=start;}
+function draw(){ctx.clearRect(0,0,840,480);
+let g=ctx.createLinearGradient(0,0,0,480);g.addColorStop(0,'#111b3a');g.addColorStop(1,'#39203b');ctx.fillStyle=g;ctx.fillRect(0,0,840,480);
+ctx.fillStyle='#e6d8ff';ctx.beginPath();ctx.arc(680,85,48,0,7);ctx.fill();
+ctx.fillStyle='#202747';for(let i=0;i<5;i++){ctx.fillRect(i*190+10,180-(i%2)*30,110,236);ctx.fillStyle='#ffb65e';for(let j=0;j<3;j++)for(let k=0;k<4;k++)ctx.fillRect(i*190+24+k*22,195+j*42-(i%2)*30,8,14);ctx.fillStyle='#202747';}
+ctx.fillStyle='#171827';ctx.fillRect(0,ground,840,64);ctx.fillStyle='#b43b52';ctx.fillRect(0,ground,840,5);
+ // player
+ ctx.save();ctx.translate(player.x+player.w/2,player.y+player.h/2);ctx.scale(player.face,1);
+ ctx.fillStyle='#080b15';ctx.fillRect(-16,-20,32,42);ctx.fillStyle='#e7b08e';ctx.beginPath();ctx.arc(0,-30,15,0,7);ctx.fill();ctx.fillStyle='#121626';ctx.fillRect(-15,-44,30,13);
+ ctx.fillStyle='#d92f49';ctx.beginPath();ctx.moveTo(-12,-10);ctx.lineTo(-48,4+Math.sin(frame/5)*5);ctx.lineTo(-16,3);ctx.fill();
+ ctx.strokeStyle='#dbeafe';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(12,-5);ctx.lineTo(40,-28);ctx.stroke();ctx.restore();
+ // enemies
+ for(const e of enemies){ctx.fillStyle=e.boss?'#a51d39':'#080a13';ctx.fillRect(e.x,e.y,e.w,e.h);ctx.fillStyle=e.boss?'#ff334f':'#e44b5c';ctx.fillRect(e.x+8,e.y+18,e.w-16,5);ctx.fillStyle='#f5c2c7';ctx.fillRect(e.x+8,e.y+e.h+8,e.w-16,5);ctx.fillStyle='#f33';ctx.fillRect(e.x,e.y-10,e.w*(e.hp/e.max),5);if(e.boss){ctx.fillStyle='#fff';ctx.font='bold 16px system-ui';ctx.fillText('DEMON LORD',e.x-10,e.y-20);}}
+ ctx.fillStyle='#fff';ctx.font='bold 16px system-ui';ctx.fillText('BOMBASTIC',player.x-18,player.y-12);
+ if(player.atk>0){ctx.strokeStyle='#ffdb65';ctx.lineWidth=7;ctx.beginPath();ctx.arc(player.x+player.w/2+player.face*28,player.y+30,35,-1.1,1.1);ctx.stroke();}
+}
+function loop(){if(!game)return;frame++;
+ player.vx=0;if(keys.left){player.vx=-3.2;player.face=-1}if(keys.right){player.vx=3.2;player.face=1}
+ player.x=Math.max(0,Math.min(800,player.x+player.vx));player.y+=player.vy;player.vy+=.55;if(player.y+player.h>=ground){player.y=ground-player.h;player.vy=0}
+ if(player.atk>0){player.atk--;if(player.atk===7){for(let e of enemies){let d=Math.abs((e.x+e.w/2)-(player.x+player.w/2));if(d<105){e.hp-=1;score+=10;if(e.hp<=0)score+=40;}}enemies=enemies.filter(e=>e.hp>0);}}
+ if(player.inv>0)player.inv--;
+ for(let e of enemies){let dx=(player.x+player.w/2)-(e.x+e.w/2);if(Math.abs(dx)>45)e.x+=Math.sign(dx)*e.spd;if(Math.abs(dx)<55&&frame%55===0&&player.inv===0){player.hp-=e.boss?12:7;player.inv=28;}}
+ if(player.hp<=0){game=false;show('GAME OVER','The shadows overwhelmed Bombastic. Score: '+score);return;}
+ if(enemies.length===0){next();}hud();draw();requestAnimationFrame(loop);}
+function action(k,on){keys[k]=on}
+$('left').onpointerdown=()=>action('left',true);$('left').onpointerup=$('left').onpointerleave=()=>action('left',false);
+$('right').onpointerdown=()=>action('right',true);$('right').onpointerup=$('right').onpointerleave=()=>action('right',false);
+$('jump').onclick=()=>{if(player.y+player.h>=ground-1)player.vy=-11};
+$('attack').onclick=()=>{if(player.atk===0)player.atk=14};
+document.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','Space'].includes(e.code))e.preventDefault();if(e.code==='ArrowLeft')keys.left=true;if(e.code==='ArrowRight')keys.right=true;if(e.code==='ArrowUp'&&player.y+player.h>=ground-1)player.vy=-11;if(e.code==='Space'&&player.atk===0)player.atk=14;});
+document.addEventListener('keyup',e=>{if(e.code==='ArrowLeft')keys.left=false;if(e.code==='ArrowRight')keys.right=false;});
+$('start').onclick=start;draw();
+</script></body></html>

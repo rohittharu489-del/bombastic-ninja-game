@@ -1,0 +1,6 @@
+PHONE-ONLY APK BUILD
+Upload the contents of this project folder to a GitHub repository.
+Open the repository Actions tab, choose "Build Shadow Ninja APK", then tap "Run workflow".
+After it finishes, open the run and download the "ShadowNinja-debug-apk" artifact.
+Extract that downloaded ZIP to get app-debug.apk, then install it on your phone.
+This is a debug APK for personal testing, not a Play Store release.
